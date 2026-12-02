@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Umaii Sushi — Menu & Ordering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Agbalumo&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FFFDC2;
+      --header-orange: #FF914D;
+      --card-peach: #FFEFD6;
+      --accent-soft: #FFB88C;
+      --btn-orange: #FF751F;
+      --text-brown: #643D26;
+      --text-muted: #6A5346;
+      --border-soft: #e6c6ab;
+      --green-ok: #2e7d32;
+      --red-soldout: #c62828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Jost', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #efeadd;
+      color: var(--text-brown);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    /* Mobile-first container (full width on phones, phone-sized shell on desktop) */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: var(--bg-cream);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 28px rgba(100, 61, 38, 0.14);
+    }
+
+    /* Header */
+    .shop-header {
+      background: var(--header-orange);
+      padding: 16px 16px 14px;
+      color: #fff;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+      box-shadow: 0 4px 12px rgba(255, 117, 31, 0.22);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .brand-title {
+      font-family: 'Agbalumo', cursive;
+      font-size: 28px;
+      color: #FFF3C2;
+      letter-spacing: 0.4px;
+      text-shadow: 1px 2px 3px rgba(100, 61, 38, 0.25);
+    }
+
+    .history-btn {
+      background: var(--accent-soft);
+      color: var(--text-brown);
+      border: 1.5px solid rgba(100, 61, 38, 0.15);
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Option A: Dedicated Order-Level Dining Mode Switcher */
+    .dining-switch {
+      background: rgba(100, 61, 38, 0.16);
+      padding: 4px;
+      border-radius: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .dining-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .dining-btn.active {
+      background: #fff;
+      color: var(--btn-orange);
+      box-shadow: 0 2px 6px rgba(100, 61, 38, 0.18);
+    }
+
+    /* Table Selector (Only visible for Dine In) */
+    .table-row {
+      margin-top: 11px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .table-row::-webkit-scrollbar { display: none; }
+
+    .table-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #FFFDC2;
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .tbl-pill {
+      min-width: 34px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 253, 194, 0.8);
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tbl-pill.active {
+      background: #FFFDC2;
+      color: var(--text-brown);
+      border-color: #FFFDC2;
+      font-weight: 800;
+    }
+
+    .takeaway-notice {
+      display: none;
+      margin-top: 10px;
+      background: rgba(255, 253, 194, 0.25);
+      border: 1px dashed #FFFDC2;
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Category Pills */
+    .category-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-cream);
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 11px 14px;
+      border-bottom: 1.5px solid var(--border-soft);
+      scrollbar-width: none;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      white-space: nowrap;
+      padding: 6px 14px;
+      border-radius: 18px;
+      border: 1.5px solid var(--accent-soft);
+      background: var(--card-peach);
+      color: var(--text-brown);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cat-pill:focus-visible {
+      box-shadow: 0 0 0 2px var(--text-brown);
+    }
+
+    .cat-pill.active {
+      background: var(--btn-orange);
+      border-color: var(--btn-orange);
+      color: #fff;
+    }
+
+    /* Menu Sections */
+    .menu-area {
+      padding: 14px 14px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cat-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px dashed var(--accent-soft);
+      padding-bottom: 5px;
+      margin-bottom: 10px;
+    }
+
+    .cat-heading h2 {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-brown);
+    }
+
+    .cat-heading span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Dish Card (Clean Text-Only Minimalist) */
+    .dish-card {
+      background: var(--card-peach);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 9px;
+      box-shadow: 0 2px 5px rgba(100, 61, 38, 0.04);
+      position: relative;
+    }
+
+    .dish-card.sold-out {
+      opacity: 0.55;
+      background: #f2e8dc;
+    }
+
+    .soldout-badge {
+      background: var(--red-soldout);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+      display: inline-block;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .dish-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dish-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .dish-code-txt {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fff;
+      background: var(--btn-orange);
+      padding: 1px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.4px;
+      display: inline-block;
+    }
+
+    .dish-name-txt {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-brown);
+      line-height: 1.3;
+      margin: 2px 0 4px;
+    }
+
+    .dish-price-txt {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-brown);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent-soft);
+      background: #fff;
+      color: var(--text-brown);
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .step-btn.plus {
+      background: var(--btn-orange);
+      border-color: var(--btn-orange);
+      color: #fff;
+    }
+
+    .step-btn:disabled {
+      background: #dfd0c4;
+      border-color: #d4c2b5;
+      color: #9e8777;
+      cursor: not-allowed;
+    }
+
+    .step-qty {
+      min-width: 18px;
+      text-align: center;
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+
+    /* Bottom Floating Cart Bar */
+    .cart-bar {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-peach);
+      border-top: 2px solid var(--accent-soft);
+      padding: 11px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 -4px 16px rgba(100, 61, 38, 0.1);
+      z-index: 80;
+    }
+
+    .cart-meta-top {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .cart-meta-total {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-brown);
+    }
+
+    .cart-open-btn {
+      background: var(--btn-orange);
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 13px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(255, 117, 31, 0.32);
+    }
+
+    .cart-open-btn:disabled {
+      background: #d5bfb0;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Modals & Drawers */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(62, 38, 23, 0.58);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .overlay.center {
+      align-items: center;
+      padding: 20px;
+    }
+
+    .drawer {
+      width: 100%;
+      max-width: 440px;
+      max-height: 85vh;
+      background: var(--bg-cream);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 18px 16px 22px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .drawer-head h3 {
+      font-family: 'Agbalumo', cursive;
+      font-size: 23px;
+      color: var(--text-brown);
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-peach);
+      color: var(--text-brown);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-chip {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--text-brown);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .scroll-list {
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .cart-item-row {
+      background: var(--card-peach);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cart-item-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-brown);
+    }
+
+    .cart-item-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--btn-orange);
+    }
+
+    .drawer-foot {
+      border-top: 1.5px dashed var(--accent-soft);
+      padding-top: 12px;
+    }
+
+    .subtotal-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .primary-cta {
+      width: 100%;
+      background: var(--btn-orange);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 13px;
+      font-size: 15.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 117, 31, 0.3);
+    }
+
+    /* Receipt Modal */
+    .receipt-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-cream);
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      border: 2px solid var(--accent-soft);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .receipt-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: #e8f5e9;
+      color: var(--green-ok);
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    .receipt-card h3 {
+      font-family: 'Agbalumo', cursive;
+      font-size: 23px;
+      color: var(--text-brown);
+      margin-bottom: 4px;
+    }
+
+    .receipt-box {
+      background: var(--card-peach);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 14px 0;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+    }
+
+    /* History Card */
+    .hist-card {
+      background: var(--card-peach);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 13px;
+    }
+
+    .hist-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 10px;
+    }
+
+    .status-active { background: #fff3e0; color: #e65100; }
+    .status-paid { background: #e8f5e9; color: #2e7d32; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="shop-header">
+      <div class="header-top">
+        <div class="brand-title">Umaii Sushi</div>
+        <button class="history-btn" onclick="openHistory()">Order History</button>
+      </div>
+
+      <!-- Option A: Separate Dine In / Take Away at Order Level -->
+      <div class="dining-switch">
+        <button class="dining-btn active" id="btn-dine-in" onclick="setDiningMode('Dine In')">Dine In</button>
+        <button class="dining-btn" id="btn-take-away" onclick="setDiningMode('Take Away')">Take Away</button>
+      </div>
+
+      <!-- Table Picker (Dine In Only) -->
+      <div class="table-row" id="table-row">
+        <span class="table-label">No. Table:</span>
+        <button class="tbl-pill active" onclick="selectTable(1)">1</button>
+        <button class="tbl-pill" onclick="selectTable(2)">2</button>
+        <button class="tbl-pill" onclick="selectTable(3)">3</button>
+        <button class="tbl-pill" onclick="selectTable(4)">4</button>
+        <button class="tbl-pill" onclick="selectTable(5)">5</button>
+        <button class="tbl-pill" onclick="selectTable(6)">6</button>
+      </div>
+
+      <!-- Take Away Notice -->
+      <div class="takeaway-notice" id="takeaway-notice">
+        Take Away selected — your order will be packed to go
+      </div>
+    </header>
+
+    <!-- Sticky Category Tabs -->
+    <nav class="category-bar" id="category-bar"></nav>
+
+    <!-- Menu Items -->
+    <main class="menu-area" id="menu-area"></main>
+
+    <!-- Bottom Sticky Cart Bar -->
+    <div class="cart-bar">
+      <div>
+        <div class="cart-meta-top" id="bar-summary">Table 1 • 0 items</div>
+        <div class="cart-meta-total" id="bar-total">RM 0.00</div>
+      </div>
+      <button class="cart-open-btn" id="open-cart-btn" disabled onclick="openCart()">
+        View Cart (0)
+      </button>
+    </div>
+  </div>
+
+  <!-- Cart Review Drawer -->
+  <div class="overlay" id="cart-overlay" onclick="if(event.target===this) closeCart()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>Your Cart</h3>
+        <button class="close-btn" onclick="closeCart()">&times;</button>
+      </div>
+      <div>
+        <span class="mode-chip" id="cart-mode-chip">Dine In — Table 1</span>
+      </div>
+      <div class="scroll-list" id="cart-items-list"></div>
+      <div class="drawer-foot">
+        <div class="subtotal-line">
+          <span>Sub Total</span>
+          <span id="cart-subtotal">RM 0.00</span>
+        </div>
+        <button class="primary-cta" id="submit-order-btn" onclick="submitOrder()">Submit Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order History Drawer -->
+  <div class="overlay" id="history-overlay" onclick="if(event.target===this) closeHistory()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>Order History</h3>
+        <button class="close-btn" onclick="closeHistory()">&times;</button>
+      </div>
+      <div class="scroll-list" id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Digital Receipt Confirmation Modal -->
+  <div class="overlay center" id="receipt-overlay">
+    <div class="receipt-card">
+      <div class="receipt-icon">&#10003;</div>
+      <h3>Order Sent!</h3>
+      <p style="font-size:13px; color:var(--text-muted);" id="receipt-subtitle">Sent directly to Umaii Sushi kitchen</p>
+      <div class="receipt-box" id="receipt-details"></div>
+      <button class="primary-cta" onclick="closeReceipt()">Done</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_MENU = [
+  {
+    "id": "maki_roll",
+    "name": "Maki Roll (10pcs)",
+    "note": "10 pieces per roll",
+    "items": [
+      {
+        "code": "MR01",
+        "name": "Futo Roll (10pcs)",
+        "price": 10.0,
+        "img": "images/mr01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR02",
+        "name": "California Roll (10pcs)",
+        "price": 12.0,
+        "img": "images/mr02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR03",
+        "name": "Cheese Roll (10pcs)",
+        "price": 12.0,
+        "img": "images/mr03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR04",
+        "name": "Salmon Roll (10pcs)",
+        "price": 20.0,
+        "img": "images/mr04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR05",
+        "name": "Unagi Roll (10pcs)",
+        "price": 25.0,
+        "img": "images/mr05.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "sushi_rm3",
+    "name": "RM 3.00 Sushi",
+    "note": "Fixed RM 3.00 per serving",
+    "items": [
+      {
+        "code": "S301",
+        "name": "Tuna Mayo Sushi",
+        "price": 3.0,
+        "img": "images/s301.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S302",
+        "name": "Chuka Idako Sushi",
+        "price": 3.0,
+        "img": "images/s302.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S303",
+        "name": "Kani Kama Sushi",
+        "price": 3.0,
+        "img": "images/s303.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S304",
+        "name": "Chuka Kurage Sushi",
+        "price": 3.0,
+        "img": "images/s304.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S305",
+        "name": "Chicken Floss Sushi",
+        "price": 3.0,
+        "img": "images/s305.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S306",
+        "name": "Chuka Wakame Sushi",
+        "price": 3.0,
+        "img": "images/s306.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S307",
+        "name": "Chuka Hotate Sushi",
+        "price": 3.0,
+        "img": "images/s307.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S308",
+        "name": "Ebiko Sushi",
+        "price": 3.0,
+        "img": "images/s308.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S309",
+        "name": "Inari (Plain)",
+        "price": 3.0,
+        "img": "images/s309.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S310",
+        "name": "Spicy Tuna Sushi",
+        "price": 3.0,
+        "img": "images/s310.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S311",
+        "name": "Spicy Lobster Sushi",
+        "price": 3.0,
+        "img": "images/s311.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S312",
+        "name": "Kani Mayo Sushi",
+        "price": 3.0,
+        "img": "images/s312.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S313",
+        "name": "Abalone Sushi",
+        "price": 3.0,
+        "img": "images/s313.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S314",
+        "name": "Ebi Sushi",
+        "price": 3.0,
+        "img": "images/s314.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S315",
+        "name": "Sausage Cheese Sushi",
+        "price": 3.0,
+        "img": "images/s315.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S316",
+        "name": "Tamago Sushi",
+        "price": 3.0,
+        "img": "images/s316.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S317",
+        "name": "Salmon Mayo Sushi",
+        "price": 3.0,
+        "img": "images/s317.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "sushi_rm5",
+    "name": "RM 5.00 Sushi",
+    "note": "Fixed RM 5.00 per serving",
+    "items": [
+      {
+        "code": "S501",
+        "name": "Salmon Sushi",
+        "price": 5.0,
+        "img": "images/s501.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S502",
+        "name": "Unagi Sushi",
+        "price": 5.0,
+        "img": "images/s502.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S503",
+        "name": "Tako Sushi",
+        "price": 5.0,
+        "img": "images/s503.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S504",
+        "name": "Ebi Tempura Sushi",
+        "price": 5.0,
+        "img": "images/s504.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S505",
+        "name": "Grilled Salmon Cheese",
+        "price": 5.0,
+        "img": "images/s505.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S506",
+        "name": "Hotate Inari (RM5)",
+        "price": 5.0,
+        "img": "images/s506.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S507",
+        "name": "Kurage Inari (RM5)",
+        "price": 5.0,
+        "img": "images/s507.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "inari",
+    "name": "Inari (RM 5.00)",
+    "note": "Specialty topped Inari",
+    "items": [
+      {
+        "code": "IN01",
+        "name": "Tuna Mayo Inari",
+        "price": 5.0,
+        "img": "images/in01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN02",
+        "name": "Chuka Idako Inari",
+        "price": 5.0,
+        "img": "images/in02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN03",
+        "name": "Grilled Abalone Inari",
+        "price": 5.0,
+        "img": "images/in03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN04",
+        "name": "Chuka Hotate Inari",
+        "price": 5.0,
+        "img": "images/in04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN05",
+        "name": "Unagi Inari",
+        "price": 5.0,
+        "img": "images/in05.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN06",
+        "name": "Ebiko Inari",
+        "price": 5.0,
+        "img": "images/in06.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN07",
+        "name": "Salmon Mayo Inari",
+        "price": 5.0,
+        "img": "images/in07.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN08",
+        "name": "Chuka Kurage Inari",
+        "price": 5.0,
+        "img": "images/in08.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN09",
+        "name": "Ebi Inari",
+        "price": 5.0,
+        "img": "images/in09.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN10",
+        "name": "Chuka Wakame Inari",
+        "price": 5.0,
+        "img": "images/in10.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN11",
+        "name": "Spicy Lobster Inari",
+        "price": 5.0,
+        "img": "images/in11.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN12",
+        "name": "Lobster Inari",
+        "price": 5.0,
+        "img": "images/in12.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "temaki_onigiri",
+    "name": "Temaki & Onigiri",
+    "note": "Single RM 4 / Combo 3pcs RM 10",
+    "items": [
+      {
+        "code": "TM01",
+        "name": "Salmon Temaki",
+        "price": 4.0,
+        "img": "images/tm01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TM02",
+        "name": "Tuna Temaki",
+        "price": 4.0,
+        "img": "images/tm02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TM03",
+        "name": "Vegetable Temaki",
+        "price": 4.0,
+        "img": "images/tm03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TM04",
+        "name": "Combo Temaki (3 pcs)",
+        "price": 10.0,
+        "img": "images/tm04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON01",
+        "name": "Salmon Onigiri",
+        "price": 4.0,
+        "img": "images/on01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON02",
+        "name": "Tuna Onigiri",
+        "price": 4.0,
+        "img": "images/on02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON03",
+        "name": "Chicken Onigiri",
+        "price": 4.0,
+        "img": "images/on03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON04",
+        "name": "Combo Onigiri (3 pcs)",
+        "price": 10.0,
+        "img": "images/on04.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "ramen",
+    "name": "Ramen",
+    "note": "Hot noodle bowl",
+    "items": [
+      {
+        "code": "R01",
+        "name": "Chicken Ramen",
+        "price": 15.0,
+        "img": "images/r01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "R02",
+        "name": "Smoke Duck Ramen",
+        "price": 15.0,
+        "img": "images/r02.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "teppanyaki",
+    "name": "Teppanyaki",
+    "note": "Served with rice + miso soup",
+    "items": [
+      {
+        "code": "TP01",
+        "name": "Chicken Teppanyaki",
+        "price": 15.0,
+        "img": "images/tp01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP02",
+        "name": "Salmon Teppanyaki",
+        "price": 17.0,
+        "img": "images/tp02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP03",
+        "name": "Salmon Belly Teppanyaki",
+        "price": 17.0,
+        "img": "images/tp03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP04",
+        "name": "Smoked Duck Teppanyaki",
+        "price": 20.0,
+        "img": "images/tp04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP05",
+        "name": "Unagi Teppanyaki",
+        "price": 25.0,
+        "img": "images/tp05.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "teriyaki",
+    "name": "Teriyaki (Grill)",
+    "note": "Served with rice + miso soup",
+    "items": [
+      {
+        "code": "TR01",
+        "name": "Chicken Teriyaki",
+        "price": 15.0,
+        "img": "images/tr01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR02",
+        "name": "Saba (Fish) Teriyaki",
+        "price": 15.0,
+        "img": "images/tr02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR03",
+        "name": "Smoked Duck Teriyaki",
+        "price": 15.0,
+        "img": "images/tr03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR04",
+        "name": "Belly Salmon Teriyaki",
+        "price": 17.0,
+        "img": "images/tr04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR05",
+        "name": "Kama Teriyaki",
+        "price": 17.0,
+        "img": "images/tr05.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR06",
+        "name": "Salmon Teriyaki",
+        "price": 17.0,
+        "img": "images/tr06.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR07",
+        "name": "Unagi Teriyaki",
+        "price": 25.0,
+        "img": "images/tr07.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "bento",
+    "name": "Bento Set",
+    "note": "Includes miso soup + 2 pcs sushi + 1 pc mochi",
+    "items": [
+      {
+        "code": "BT01",
+        "name": "Chicken Bento",
+        "price": 20.0,
+        "img": "images/bt01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "BT02",
+        "name": "Saba Bento",
+        "price": 20.0,
+        "img": "images/bt02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "BT03",
+        "name": "Smoked Duck Bento",
+        "price": 20.0,
+        "img": "images/bt03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "BT04",
+        "name": "Salmon Bento",
+        "price": 25.0,
+        "img": "images/bt04.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "sides",
+    "name": "Salad & Sides",
+    "note": "Salads, appetizers & add-ons",
+    "items": [
+      {
+        "code": "SD01",
+        "name": "Chicken Salad",
+        "price": 10.0,
+        "img": "images/sd01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD02",
+        "name": "Salmon Salad",
+        "price": 15.0,
+        "img": "images/sd02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD03",
+        "name": "Smoked Duck Salad",
+        "price": 15.0,
+        "img": "images/sd03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD04",
+        "name": "Edamame",
+        "price": 5.0,
+        "img": "images/sd04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD05",
+        "name": "Kimchi (100gm)",
+        "price": 5.0,
+        "img": "images/sd05.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD06",
+        "name": "Miso Soup",
+        "price": 3.0,
+        "img": "images/sd06.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD07",
+        "name": "Rice",
+        "price": 2.0,
+        "img": "images/sd07.jpg",
+        "soldOut": false
+      }
+    ]
+  }
+];
+
+    const STORAGE_ORDERS_KEY = 'umaii_orders_v2';
+    const STORAGE_MENU_KEY = 'umaii_custom_menu_v2';
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('umaii_live_sync_v2') : null;
+
+    // Fresh visit ID generated automatically every time the customer scans the QR / opens the page
+    const currentVisitId = 'visit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+    function getLocalDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    let menuData = loadMenu();
+    let diningMode = 'Dine In';
+    let selectedTable = 1;
+    let cart = {};
+
+    function loadMenu() {
+      try {
+        const saved = localStorage.getItem(STORAGE_MENU_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_MENU));
+    }
+
+    function fallbackSvg(code) {
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">' +
+        '<rect width="120" height="120" fill="#FFEFD6"/>' +
+        '<circle cx="60" cy="54" r="24" fill="#FFB88C"/>' +
+        '<ellipse cx="60" cy="54" rx="15" ry="9" fill="#FF751F"/>' +
+        '</svg>'
+      );
+    }
+
+    function initFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const tbl = parseInt(params.get('table'), 10);
+      if (tbl >= 1 && tbl <= 6) {
+        selectTable(tbl);
+      }
+      if (params.get('mode') === 'takeaway') {
+        setDiningMode('Take Away');
+      }
+    }
+
+    function setDiningMode(mode) {
+      diningMode = mode;
+      document.getElementById('btn-dine-in').classList.toggle('active', mode === 'Dine In');
+      document.getElementById('btn-take-away').classList.toggle('active', mode === 'Take Away');
+      document.getElementById('table-row').style.display = (mode === 'Dine In') ? 'flex' : 'none';
+      document.getElementById('takeaway-notice').style.display = (mode === 'Take Away') ? 'block' : 'none';
+      updateCartBar();
+    }
+
+    function selectTable(num) {
+      selectedTable = num;
+      document.querySelectorAll('.tbl-pill').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx + 1 === num);
+      });
+      updateCartBar();
+    }
+
+    let activeCategoryId = null;
+    let isClickingCategory = false;
+    let clickScrollTimer = null;
+    let scrollTicking = false;
+
+    function renderCategories() {
+      const bar = document.getElementById('category-bar');
+      const currentId = activeCategoryId || (menuData[0] ? menuData[0].id : null);
+      bar.innerHTML = menuData.map((cat) =>
+        `<button class="cat-pill ${cat.id === currentId ? 'active' : ''}" data-cat="${cat.id}" onclick="jumpToCategory('${cat.id}')">${cat.name}</button>`
+      ).join('');
+      activeCategoryId = currentId;
+    }
+
+    function setActiveCategoryPill(catId, smoothBar = true) {
+      if (!catId || activeCategoryId === catId) return;
+      activeCategoryId = catId;
+
+      const bar = document.getElementById('category-bar');
+      let activeBtn = null;
+      bar.querySelectorAll('.cat-pill').forEach(p => {
+        const isMatch = p.dataset.cat === catId;
+        p.classList.toggle('active', isMatch);
+        if (isMatch) activeBtn = p;
+      });
+
+      if (activeBtn) {
+        const targetLeft = activeBtn.offsetLeft - (bar.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+        bar.scrollTo({
+          left: Math.max(0, targetLeft),
+          behavior: smoothBar ? 'smooth' : 'auto'
+        });
+      }
+    }
+
+    function jumpToCategory(catId) {
+      isClickingCategory = true;
+      clearTimeout(clickScrollTimer);
+      setActiveCategoryPill(catId, true);
+
+      const target = document.getElementById('sec-' + catId);
+      if (target) {
+        const barHeight = document.getElementById('category-bar').offsetHeight || 56;
+        const y = target.getBoundingClientRect().top + window.pageYOffset - barHeight - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+
+      clickScrollTimer = setTimeout(() => {
+        isClickingCategory = false;
+      }, 650);
+    }
+
+    function updateActiveCategoryOnScroll() {
+      if (isClickingCategory || menuData.length === 0) return;
+
+      const barHeight = document.getElementById('category-bar').offsetHeight || 56;
+      const threshold = barHeight + 28;
+      const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 24);
+
+      if (atBottom) {
+        setActiveCategoryPill(menuData[menuData.length - 1].id, true);
+        return;
+      }
+
+      let currentCatId = menuData[0].id;
+      for (const cat of menuData) {
+        const sec = document.getElementById('sec-' + cat.id);
+        if (sec && sec.getBoundingClientRect().top <= threshold) {
+          currentCatId = cat.id;
+        } else if (sec) {
+          break;
+        }
+      }
+      setActiveCategoryPill(currentCatId, true);
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        window.requestAnimationFrame(() => {
+          updateActiveCategoryOnScroll();
+          scrollTicking = false;
+        });
+        scrollTicking = true;
+      }
+    }, { passive: true });
+
+    function findDishByCode(code) {
+      for (const cat of menuData) {
+        const found = cat.items.find(i => i.code === code);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function renderMenu() {
+      const area = document.getElementById('menu-area');
+      area.innerHTML = menuData.map(cat => `
+        <section id="sec-${cat.id}">
+          <div class="cat-heading">
+            <h2>${cat.name}</h2>
+            <span>${cat.note || (cat.items.length + ' items')}</span>
+          </div>
+          ${cat.items.map(item => {
+            const qty = cart[item.code] ? cart[item.code].qty : 0;
+            const sold = !!item.soldOut;
+            return `
+              <div class="dish-card ${sold ? 'sold-out' : ''}">
+                <div class="dish-meta">
+                  <div class="dish-meta-top">
+                    <span class="dish-code-txt">${item.code}</span>
+                    ${sold ? '<span class="soldout-badge">SOLD OUT</span>' : ''}
+                  </div>
+                  <div class="dish-name-txt">${item.name}</div>
+                  <div class="dish-price-txt">RM ${Number(item.price).toFixed(2)}</div>
+                </div>
+                <div class="stepper">
+                  <button class="step-btn" ${sold ? 'disabled' : ''} onclick="changeQty('${item.code}', -1)">&minus;</button>
+                  <span class="step-qty" id="qty-${item.code}">${qty}</span>
+                  <button class="step-btn plus" ${sold ? 'disabled' : ''} onclick="changeQty('${item.code}', 1)">+</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `).join('');
+    }
+
+    function changeQty(code, delta) {
+      const dish = findDishByCode(code);
+      if (!dish || dish.soldOut) return;
+
+      if (!cart[code]) {
+        cart[code] = { code: dish.code, name: dish.name, price: Number(dish.price), qty: 0 };
+      } else {
+        cart[code].name = dish.name;
+        cart[code].price = Number(dish.price);
+      }
+
+      cart[code].qty += delta;
+      if (cart[code].qty <= 0) {
+        delete cart[code];
+      }
+
+      const el = document.getElementById('qty-' + code);
+      if (el) el.textContent = cart[code] ? cart[code].qty : 0;
+
+      updateCartBar();
+      if (document.getElementById('cart-overlay').style.display === 'flex') {
+        renderCartDrawer();
+      }
+    }
+
+    function syncCartWithUpdatedMenu() {
+      for (const code of Object.keys(cart)) {
+        const dish = findDishByCode(code);
+        if (!dish || dish.soldOut) {
+          delete cart[code];
+        } else {
+          cart[code].name = dish.name;
+          cart[code].price = Number(dish.price);
+        }
+      }
+    }
+
+    function updateCartBar() {
+      let totalQty = 0;
+      let totalPrice = 0;
+      for (const item of Object.values(cart)) {
+        totalQty += item.qty;
+        totalPrice += item.qty * item.price;
+      }
+      const label = (diningMode === 'Dine In') ? `Table ${selectedTable}` : 'Take Away';
+      document.getElementById('bar-summary').textContent = `${label} • ${totalQty} item${totalQty === 1 ? '' : 's'}`;
+      document.getElementById('bar-total').textContent = `RM ${totalPrice.toFixed(2)}`;
+
+      const btn = document.getElementById('open-cart-btn');
+      btn.textContent = `View Cart (${totalQty})`;
+      btn.disabled = (totalQty === 0);
+    }
+
+    function openCart() {
+      const chipText = (diningMode === 'Dine In') ? `Dine In — No. Table ${selectedTable}` : 'Take Away (Packed to go)';
+      document.getElementById('cart-mode-chip').textContent = chipText;
+      renderCartDrawer();
+      document.getElementById('cart-overlay').style.display = 'flex';
+    }
+
+    function closeCart() {
+      document.getElementById('cart-overlay').style.display = 'none';
+    }
+
+    function renderCartDrawer() {
+      const list = document.getElementById('cart-items-list');
+      const items = Object.values(cart);
+      if (items.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:26px; color:var(--text-muted); font-weight:600;">Your cart is empty.</div>';
+        document.getElementById('cart-subtotal').textContent = 'RM 0.00';
+        document.getElementById('submit-order-btn').disabled = true;
+        return;
+      }
+
+      let sub = 0;
+      list.innerHTML = items.map(it => {
+        const lineTotal = it.qty * it.price;
+        sub += lineTotal;
+        return `
+          <div class="cart-item-row">
+            <div>
+              <div class="cart-item-name">${it.code} ${it.name}</div>
+              <div class="cart-item-sub">RM ${it.price.toFixed(2)} &times; ${it.qty} = RM ${lineTotal.toFixed(2)}</div>
+            </div>
+            <div class="stepper">
+              <button class="step-btn" onclick="changeQty('${it.code}', -1)">&minus;</button>
+              <span class="step-qty">${it.qty}</span>
+              <button class="step-btn plus" onclick="changeQty('${it.code}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cart-subtotal').textContent = `RM ${sub.toFixed(2)}`;
+      document.getElementById('submit-order-btn').disabled = false;
+    }
+
+    function submitOrder() {
+      const items = Object.values(cart);
+      if (items.length === 0) return;
+
+      const now = new Date();
+      const total = items.reduce((sum, it) => sum + it.qty * it.price, 0);
+      const dateKey = getLocalDateKey(now);
+      const order = {
+        id: String(Date.now()).slice(-4),
+        visitId: currentVisitId,
+        dateKey: dateKey,
+        monthKey: dateKey.slice(0, 7),
+        timestamp: now.toISOString(),
+        time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        mode: diningMode,
+        table: diningMode === 'Dine In' ? `Table ${selectedTable}` : 'Take Away',
+        items: items.map(i => ({ ...i })),
+        total: Number(total.toFixed(2)),
+        status: 'Active'
+      };
+
+      let orders = [];
+      try {
+        orders = JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '[]');
+      } catch (e) { orders = []; }
+
+      orders.unshift(order);
+      localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(orders));
+
+      if (syncChannel) {
+        syncChannel.postMessage({ type: 'NEW_ORDER', orderId: order.id });
+      }
+
+      // Reset cart
+      cart = {};
+      renderMenu();
+      updateCartBar();
+      closeCart();
+      showReceipt(order);
+    }
+
+    function showReceipt(order) {
+      document.getElementById('receipt-subtitle').textContent = `Order #${order.id} • ${order.table} • ${order.time}`;
+      document.getElementById('receipt-details').innerHTML =
+        order.items.map(it => `
+          <div class="receipt-line">
+            <span>${it.qty}x ${it.code} ${it.name}</span>
+            <strong>RM ${(it.qty * it.price).toFixed(2)}</strong>
+          </div>
+        `).join('') +
+        `<div class="receipt-line" style="border-top:1px dashed var(--accent-soft); margin-top:8px; padding-top:8px; font-size:15px;">
+          <strong>Sub Total</strong>
+          <strong style="color:var(--btn-orange);">RM ${order.total.toFixed(2)}</strong>
+        </div>`;
+      document.getElementById('receipt-overlay').style.display = 'flex';
+    }
+
+    function closeReceipt() {
+      document.getElementById('receipt-overlay').style.display = 'none';
+    }
+
+    function openHistory() {
+      renderHistory();
+      document.getElementById('history-overlay').style.display = 'flex';
+    }
+
+    function closeHistory() {
+      document.getElementById('history-overlay').style.display = 'none';
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      let allOrders = [];
+      try {
+        allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '[]');
+      } catch (e) { allOrders = []; }
+
+      // Only show orders placed during this QR scan / current visit
+      const orders = allOrders.filter(o => o.visitId && o.visitId === currentVisitId);
+
+      if (orders.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted); font-weight:600;">No orders placed yet.</div>';
+        return;
+      }
+
+      list.innerHTML = orders.map(ord => `
+        <div class="hist-card">
+          <div class="hist-top">
+            <strong style="font-size:14.5px;">Order #${ord.id} &bull; ${ord.table}</strong>
+            <span class="status-pill ${ord.status === 'Paid' ? 'status-paid' : 'status-active'}">
+              ${ord.status === 'Paid' ? 'Completed / Paid' : 'Sent to Kitchen'}
+            </span>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">${ord.mode} &bull; ${ord.time}</div>
+          ${ord.items.map(it => `
+            <div style="display:flex; justify-content:space-between; font-size:13px; padding:2px 0;">
+              <span>${it.qty}x ${it.code} ${it.name}</span>
+              <span>RM ${(it.qty * it.price).toFixed(2)}</span>
+            </div>
+          `).join('')}
+          <div style="display:flex; justify-content:space-between; border-top:1px dashed var(--border-soft); margin-top:8px; padding-top:6px; font-weight:800;">
+            <span>Sub Total</span>
+            <span style="color:var(--btn-orange);">RM ${Number(ord.total).toFixed(2)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Live sync listener (receives menu updates & order status updates from kitchen.html)
+    function handleExternalSync() {
+      menuData = loadMenu();
+      syncCartWithUpdatedMenu();
+      renderCategories();
+      renderMenu();
+      updateCartBar();
+      if (document.getElementById('history-overlay').style.display === 'flex') {
+        renderHistory();
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_MENU_KEY || e.key === STORAGE_ORDERS_KEY) {
+        handleExternalSync();
+      }
+    });
+
+    if (syncChannel) {
+      syncChannel.onmessage = (e) => {
+        if (e.data && (e.data.type === 'MENU_UPDATED' || e.data.type === 'ORDERS_UPDATED')) {
+          handleExternalSync();
+        }
+      };
+    }
+
+    window.onload = function() {
+      renderCategories();
+      renderMenu();
+      initFromUrl();
+      updateCartBar();
+    };
+  </script>
+</body>
+</html>

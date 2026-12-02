@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Umaii Sushi — Owner Kitchen Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Agbalumo&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FFFDC2;
+      --espresso: #643D26;
+      --espresso-dark: #472a18;
+      --header-orange: #FF914D;
+      --card-peach: #FFEFD6;
+      --accent-soft: #FFB88C;
+      --btn-orange: #FF751F;
+      --text-brown: #643D26;
+      --text-muted: #6A5346;
+      --border-soft: #e2c1a5;
+      --green-paid: #2e7d32;
+      --dinein-blue: #1565c0;
+      --dinein-bg: #e3f2fd;
+      --takeaway-orange: #d84315;
+      --takeaway-bg: #fbe9e7;
+      --red-soldout: #c62828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Jost', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-cream);
+      color: var(--text-brown);
+      min-height: 100vh;
+    }
+
+    /* Owner Top Navigation Bar (Distinct dark espresso theme to separate from Student UI) */
+    .kitchen-topbar {
+      background: var(--espresso);
+      color: #FFFDC2;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      box-shadow: 0 4px 14px rgba(62, 38, 23, 0.25);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-name {
+      font-family: 'Agbalumo', cursive;
+      font-size: 24px;
+      color: #FF914D;
+    }
+
+    .role-tag {
+      background: rgba(255, 253, 194, 0.16);
+      border: 1px solid rgba(255, 253, 194, 0.45);
+      color: #FFFDC2;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .clock-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFEFD6;
+      background: var(--espresso-dark);
+      padding: 6px 11px;
+      border-radius: 10px;
+    }
+
+    .top-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-sound {
+      background: var(--espresso-dark);
+      color: #FFFDC2;
+      border: 1px solid rgba(255, 253, 194, 0.3);
+    }
+
+    .btn-menu-admin {
+      background: var(--btn-orange);
+      color: #fff;
+    }
+
+    /* Dashboard Container */
+    .dashboard-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Summary Metrics Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card-peach);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-brown);
+      margin-top: 2px;
+    }
+
+    /* Filter Tabs */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-btn {
+      white-space: nowrap;
+      padding: 9px 15px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--card-peach);
+      color: var(--text-brown);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--espresso);
+      border-color: var(--espresso);
+      color: #FFFDC2;
+    }
+
+    /* Responsive Multi-Column Order Board (1 col on phone, 2-3 cols on tablet/desktop) */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .order-card {
+      background: #fff;
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(100, 61, 38, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .order-card.mode-dinein {
+      border-top: 6px solid var(--dinein-blue);
+    }
+
+    .order-card.mode-takeaway {
+      border-top: 6px solid var(--takeaway-orange);
+    }
+
+    .order-card.is-paid {
+      opacity: 0.82;
+      background: #faf6ed;
+      border-top-color: var(--green-paid);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .order-id {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-brown);
+    }
+
+    .order-time {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .dining-pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .pill-dinein {
+      background: var(--dinein-bg);
+      color: var(--dinein-blue);
+    }
+
+    .pill-takeaway {
+      background: var(--takeaway-bg);
+      color: var(--takeaway-orange);
+    }
+
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .items-table tr {
+      border-bottom: 1px dashed #edd9c8;
+    }
+
+    .items-table td {
+      padding: 7px 2px;
+      font-size: 15px;
+      vertical-align: top;
+    }
+
+    .qty-col {
+      width: 42px;
+      font-weight: 900;
+      color: var(--btn-orange);
+      font-size: 16px;
+    }
+
+    .price-col {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .card-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 2px solid var(--card-peach);
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .card-total-val {
+      font-size: 22px;
+      color: var(--btn-orange);
+    }
+
+    .btn-paid {
+      width: 100%;
+      background: var(--green-paid);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-undo {
+      width: 100%;
+      background: var(--card-peach);
+      color: var(--text-brown);
+      border: 1.5px solid var(--border-soft);
+      padding: 10px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 54px 20px;
+      background: var(--card-peach);
+      border: 2px dashed var(--accent-soft);
+      border-radius: 18px;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    /* Modals (PIN & Menu Editor) */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 25, 14, 0.62);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .pin-box {
+      width: 100%;
+      max-width: 340px;
+      background: var(--bg-cream);
+      border: 2px solid var(--accent-soft);
+      border-radius: 18px;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    .pin-box h3 {
+      font-family: 'Agbalumo', cursive;
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+
+    .pin-input {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 2px solid var(--accent-soft);
+      background: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 6px;
+      margin: 12px 0;
+      color: var(--text-brown);
+    }
+
+    .admin-modal {
+      width: 100%;
+      max-width: 680px;
+      height: 88vh;
+      background: var(--bg-cream);
+      border-radius: 20px;
+      border: 2px solid var(--accent-soft);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h3 {
+      font-family: 'Agbalumo', cursive;
+      font-size: 22px;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-peach);
+      color: var(--text-brown);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .admin-select {
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-soft);
+      background: #fff;
+      font-weight: 700;
+      color: var(--text-brown);
+      font-size: 13px;
+    }
+
+    .btn-small {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .add-dish-box {
+      display: none;
+      background: var(--card-peach);
+      border: 1.5px dashed var(--btn-orange);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .add-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .admin-scroll {
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .edit-row {
+      background: var(--card-peach);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .edit-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .edit-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .inp {
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-soft);
+      background: #fff;
+      color: var(--text-brown);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .inp-name { flex: 2; min-width: 160px; }
+    .inp-price { width: 92px; text-align: right; color: var(--btn-orange); font-weight: 800; }
+    .inp-img { flex: 1.5; min-width: 140px; font-size: 12px; color: var(--text-muted); }
+
+    .save-cta {
+      margin-top: 12px;
+      width: 100%;
+      background: var(--btn-orange);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toast {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--espresso);
+      color: #FFFDC2;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13.5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 300;
+    }
+
+    /* Owner View Tabs & Sales Report */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--espresso-dark);
+      padding: 4px;
+      border-radius: 11px;
+    }
+
+    .nav-tab-btn {
+      border: none;
+      background: transparent;
+      color: #e5d4c5;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .nav-tab-btn.active {
+      background: var(--header-orange);
+      color: #fff;
+    }
+
+    .owner-view { display: none; }
+    .owner-view.active { display: block; }
+
+    .btn-del-mini {
+      background: transparent;
+      border: 1px solid #e5b8b8;
+      color: var(--red-soldout);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .report-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-peach);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .report-mode-group {
+      display: flex;
+      gap: 6px;
+      background: rgba(100, 61, 38, 0.1);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .rmode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-brown);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .rmode-btn.active {
+      background: var(--espresso);
+      color: #FFFDC2;
+    }
+
+    .report-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-picker {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-soft);
+      background: #fff;
+      color: var(--text-brown);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-export {
+      background: var(--green-paid);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--red-soldout);
+      border: 1.5px solid #e6b0b0;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .report-panel {
+      background: #fff;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 3px 10px rgba(100, 61, 38, 0.06);
+    }
+
+    .report-panel h3 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: var(--text-brown);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .sales-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .sales-table th {
+      text-align: left;
+      padding: 9px 8px;
+      background: var(--card-peach);
+      color: var(--text-brown);
+      font-weight: 800;
+      border-bottom: 2px solid var(--accent-soft);
+      white-space: nowrap;
+    }
+
+    .sales-table td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #f2e2d4;
+      vertical-align: top;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .bar-date {
+      width: 92px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 18px;
+      background: var(--card-peach);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--header-orange), var(--btn-orange));
+      border-radius: 9px;
+      min-width: 4px;
+    }
+
+    .bar-val {
+      width: 84px;
+      text-align: right;
+      font-weight: 800;
+      color: var(--text-brown);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Owner Top Bar -->
+  <header class="kitchen-topbar">
+    <div class="brand-group">
+      <div class="brand-name">Umaii Sushi</div>
+      <span class="role-tag">Owner Portal</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab-btn active" id="nav-kitchen" onclick="switchOwnerView('kitchen')">Live Kitchen</button>
+      <button class="nav-tab-btn" id="nav-sales" onclick="switchOwnerView('sales')">Sales Report</button>
+    </div>
+    <div class="topbar-actions">
+      <span class="clock-pill" id="live-clock">--:--</span>
+      <button class="top-btn btn-sound" id="sound-btn" onclick="toggleSound()">Sound: ON</button>
+      <button class="top-btn btn-menu-admin" onclick="openPinModal('menu')">Edit Menu &amp; Prices</button>
+    </div>
+  </header>
+
+  <main class="dashboard-wrap">
+    <!-- VIEW 1: LIVE KITCHEN ORDERS -->
+    <div id="view-kitchen" class="owner-view active">
+      <section class="stats-strip">
+        <div class="stat-card">
+          <div class="stat-label">Active Orders</div>
+          <div class="stat-value" id="stat-active" style="color:var(--btn-orange);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Dine In Active</div>
+          <div class="stat-value" id="stat-dinein" style="color:var(--dinein-blue);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Take Away Active</div>
+          <div class="stat-value" id="stat-takeaway" style="color:var(--takeaway-orange);">0</div>
+        </div>
+        <div class="stat-card" style="cursor:pointer;" onclick="switchOwnerView('sales')" title="Click to view full Sales Report">
+          <div class="stat-label">Today's Sales &rarr;</div>
+          <div class="stat-value" id="stat-sales" style="color:var(--green-paid);">RM 0.00</div>
+        </div>
+      </section>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" id="flt-ALL" onclick="setFilter('ALL')">All Active Orders</button>
+        <button class="filter-btn" id="flt-Dine In" onclick="setFilter('Dine In')">Dine In (Table 1–6)</button>
+        <button class="filter-btn" id="flt-Take Away" onclick="setFilter('Take Away')">Take Away</button>
+        <button class="filter-btn" id="flt-PAID" onclick="setFilter('PAID')">Completed / Paid</button>
+      </div>
+
+      <section class="orders-grid" id="orders-grid"></section>
+    </div>
+
+    <!-- VIEW 2: DAILY & MONTHLY SALES REPORT + EXPORT -->
+    <div id="view-sales" class="owner-view">
+      <div class="report-header-bar">
+        <div class="report-mode-group">
+          <button class="rmode-btn active" id="rmode-daily" onclick="setReportMode('daily')">Daily Sales</button>
+          <button class="rmode-btn" id="rmode-monthly" onclick="setReportMode('monthly')">Monthly Sales</button>
+        </div>
+
+        <div class="report-controls">
+          <input type="date" class="date-picker" id="report-date-input" onchange="renderSalesReport()">
+          <input type="month" class="date-picker" id="report-month-input" style="display:none;" onchange="renderSalesReport()">
+          <button class="btn-export" onclick="exportSalesCSV()">Export CSV (Excel)</button>
+          <button class="btn-danger-outline" onclick="openPinModal('clear')">Clear All Orders</button>
+        </div>
+      </div>
+
+      <section class="stats-strip" id="sales-kpi-strip"></section>
+
+      <div id="sales-chart-panel" class="report-panel" style="display:none;">
+        <h3>Daily Revenue Breakdown</h3>
+        <div id="sales-bar-chart"></div>
+      </div>
+
+      <div class="report-panel">
+        <h3 id="sales-table-title">Paid Orders Breakdown</h3>
+        <div class="table-scroll" id="sales-table-wrap"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PIN Verification Modal -->
+  <div class="overlay" id="pin-overlay" onclick="if(event.target===this) closePinModal()">
+    <div class="pin-box">
+      <h3>Owner Access</h3>
+      <p style="font-size:12.5px; color:var(--text-muted);" id="pin-desc">Enter Kitchen PIN to continue (Default: <strong>1234</strong>)</p>
+      <input type="password" inputmode="numeric" maxlength="6" class="pin-input" id="pin-input" placeholder="••••" onkeydown="if(event.key==='Enter') verifyPin()">
+      <div id="pin-error" style="color:var(--red-soldout); font-size:12px; font-weight:700; min-height:18px; margin-bottom:6px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-undo" style="flex:1;" onclick="closePinModal()">Cancel</button>
+        <button class="save-cta" style="flex:1; margin-top:0;" onclick="verifyPin()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scheme 2: Menu & Price Editor Modal -->
+  <div class="overlay" id="admin-overlay" onclick="if(event.target===this) closeAdminModal()">
+    <div class="admin-modal">
+      <div class="modal-head">
+        <div>
+          <h3>Menu &amp; Price Manager</h3>
+          <p style="font-size:12px; color:var(--text-muted);">Changes update the Student Ordering page immediately.</p>
+        </div>
+        <button class="close-btn" onclick="closeAdminModal()">&times;</button>
+      </div>
+
+      <div class="admin-toolbar">
+        <select class="admin-select" id="admin-cat-select" onchange="renderAdminList()"></select>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-small" style="background:var(--espresso); color:#FFFDC2;" onclick="toggleAddDishBox()">+ Add Dish</button>
+          <button class="btn-small" style="background:#9e826e; color:#fff;" onclick="resetDefaults()">Reset Defaults</button>
+        </div>
+      </div>
+
+      <!-- Optional Add New Dish Panel -->
+      <div class="add-dish-box" id="add-dish-box">
+        <strong style="font-size:13px;">Add New Menu Item</strong>
+        <div class="add-grid">
+          <select class="inp" id="new-dish-cat"></select>
+          <input type="text" class="inp" id="new-dish-code" placeholder="Code (e.g. R03)">
+          <input type="text" class="inp" id="new-dish-name" placeholder="Dish Name">
+          <input type="number" step="0.50" class="inp" id="new-dish-price" placeholder="Price (RM)">
+        </div>
+        <button class="btn-small" style="margin-top:8px; background:var(--btn-orange); color:#fff;" onclick="addNewDish()">Add to Menu</button>
+      </div>
+
+      <div class="admin-scroll" id="admin-scroll-list"></div>
+
+      <button class="save-cta" onclick="saveMenuChanges()">Save Changes &amp; Update Student Menu</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_MENU = [
+  {
+    "id": "maki_roll",
+    "name": "Maki Roll (10pcs)",
+    "note": "10 pieces per roll",
+    "items": [
+      {
+        "code": "MR01",
+        "name": "Futo Roll (10pcs)",
+        "price": 10.0,
+        "img": "images/mr01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR02",
+        "name": "California Roll (10pcs)",
+        "price": 12.0,
+        "img": "images/mr02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR03",
+        "name": "Cheese Roll (10pcs)",
+        "price": 12.0,
+        "img": "images/mr03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR04",
+        "name": "Salmon Roll (10pcs)",
+        "price": 20.0,
+        "img": "images/mr04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "MR05",
+        "name": "Unagi Roll (10pcs)",
+        "price": 25.0,
+        "img": "images/mr05.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "sushi_rm3",
+    "name": "RM 3.00 Sushi",
+    "note": "Fixed RM 3.00 per serving",
+    "items": [
+      {
+        "code": "S301",
+        "name": "Tuna Mayo Sushi",
+        "price": 3.0,
+        "img": "images/s301.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S302",
+        "name": "Chuka Idako Sushi",
+        "price": 3.0,
+        "img": "images/s302.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S303",
+        "name": "Kani Kama Sushi",
+        "price": 3.0,
+        "img": "images/s303.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S304",
+        "name": "Chuka Kurage Sushi",
+        "price": 3.0,
+        "img": "images/s304.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S305",
+        "name": "Chicken Floss Sushi",
+        "price": 3.0,
+        "img": "images/s305.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S306",
+        "name": "Chuka Wakame Sushi",
+        "price": 3.0,
+        "img": "images/s306.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S307",
+        "name": "Chuka Hotate Sushi",
+        "price": 3.0,
+        "img": "images/s307.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S308",
+        "name": "Ebiko Sushi",
+        "price": 3.0,
+        "img": "images/s308.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S309",
+        "name": "Inari (Plain)",
+        "price": 3.0,
+        "img": "images/s309.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S310",
+        "name": "Spicy Tuna Sushi",
+        "price": 3.0,
+        "img": "images/s310.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S311",
+        "name": "Spicy Lobster Sushi",
+        "price": 3.0,
+        "img": "images/s311.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S312",
+        "name": "Kani Mayo Sushi",
+        "price": 3.0,
+        "img": "images/s312.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S313",
+        "name": "Abalone Sushi",
+        "price": 3.0,
+        "img": "images/s313.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S314",
+        "name": "Ebi Sushi",
+        "price": 3.0,
+        "img": "images/s314.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S315",
+        "name": "Sausage Cheese Sushi",
+        "price": 3.0,
+        "img": "images/s315.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S316",
+        "name": "Tamago Sushi",
+        "price": 3.0,
+        "img": "images/s316.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S317",
+        "name": "Salmon Mayo Sushi",
+        "price": 3.0,
+        "img": "images/s317.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "sushi_rm5",
+    "name": "RM 5.00 Sushi",
+    "note": "Fixed RM 5.00 per serving",
+    "items": [
+      {
+        "code": "S501",
+        "name": "Salmon Sushi",
+        "price": 5.0,
+        "img": "images/s501.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S502",
+        "name": "Unagi Sushi",
+        "price": 5.0,
+        "img": "images/s502.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S503",
+        "name": "Tako Sushi",
+        "price": 5.0,
+        "img": "images/s503.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S504",
+        "name": "Ebi Tempura Sushi",
+        "price": 5.0,
+        "img": "images/s504.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S505",
+        "name": "Grilled Salmon Cheese",
+        "price": 5.0,
+        "img": "images/s505.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S506",
+        "name": "Hotate Inari (RM5)",
+        "price": 5.0,
+        "img": "images/s506.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "S507",
+        "name": "Kurage Inari (RM5)",
+        "price": 5.0,
+        "img": "images/s507.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "inari",
+    "name": "Inari (RM 5.00)",
+    "note": "Specialty topped Inari",
+    "items": [
+      {
+        "code": "IN01",
+        "name": "Tuna Mayo Inari",
+        "price": 5.0,
+        "img": "images/in01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN02",
+        "name": "Chuka Idako Inari",
+        "price": 5.0,
+        "img": "images/in02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN03",
+        "name": "Grilled Abalone Inari",
+        "price": 5.0,
+        "img": "images/in03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN04",
+        "name": "Chuka Hotate Inari",
+        "price": 5.0,
+        "img": "images/in04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN05",
+        "name": "Unagi Inari",
+        "price": 5.0,
+        "img": "images/in05.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN06",
+        "name": "Ebiko Inari",
+        "price": 5.0,
+        "img": "images/in06.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN07",
+        "name": "Salmon Mayo Inari",
+        "price": 5.0,
+        "img": "images/in07.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN08",
+        "name": "Chuka Kurage Inari",
+        "price": 5.0,
+        "img": "images/in08.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN09",
+        "name": "Ebi Inari",
+        "price": 5.0,
+        "img": "images/in09.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN10",
+        "name": "Chuka Wakame Inari",
+        "price": 5.0,
+        "img": "images/in10.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN11",
+        "name": "Spicy Lobster Inari",
+        "price": 5.0,
+        "img": "images/in11.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "IN12",
+        "name": "Lobster Inari",
+        "price": 5.0,
+        "img": "images/in12.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "temaki_onigiri",
+    "name": "Temaki & Onigiri",
+    "note": "Single RM 4 / Combo 3pcs RM 10",
+    "items": [
+      {
+        "code": "TM01",
+        "name": "Salmon Temaki",
+        "price": 4.0,
+        "img": "images/tm01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TM02",
+        "name": "Tuna Temaki",
+        "price": 4.0,
+        "img": "images/tm02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TM03",
+        "name": "Vegetable Temaki",
+        "price": 4.0,
+        "img": "images/tm03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TM04",
+        "name": "Combo Temaki (3 pcs)",
+        "price": 10.0,
+        "img": "images/tm04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON01",
+        "name": "Salmon Onigiri",
+        "price": 4.0,
+        "img": "images/on01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON02",
+        "name": "Tuna Onigiri",
+        "price": 4.0,
+        "img": "images/on02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON03",
+        "name": "Chicken Onigiri",
+        "price": 4.0,
+        "img": "images/on03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "ON04",
+        "name": "Combo Onigiri (3 pcs)",
+        "price": 10.0,
+        "img": "images/on04.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "ramen",
+    "name": "Ramen",
+    "note": "Hot noodle bowl",
+    "items": [
+      {
+        "code": "R01",
+        "name": "Chicken Ramen",
+        "price": 15.0,
+        "img": "images/r01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "R02",
+        "name": "Smoke Duck Ramen",
+        "price": 15.0,
+        "img": "images/r02.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "teppanyaki",
+    "name": "Teppanyaki",
+    "note": "Served with rice + miso soup",
+    "items": [
+      {
+        "code": "TP01",
+        "name": "Chicken Teppanyaki",
+        "price": 15.0,
+        "img": "images/tp01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP02",
+        "name": "Salmon Teppanyaki",
+        "price": 17.0,
+        "img": "images/tp02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP03",
+        "name": "Salmon Belly Teppanyaki",
+        "price": 17.0,
+        "img": "images/tp03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP04",
+        "name": "Smoked Duck Teppanyaki",
+        "price": 20.0,
+        "img": "images/tp04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TP05",
+        "name": "Unagi Teppanyaki",
+        "price": 25.0,
+        "img": "images/tp05.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "teriyaki",
+    "name": "Teriyaki (Grill)",
+    "note": "Served with rice + miso soup",
+    "items": [
+      {
+        "code": "TR01",
+        "name": "Chicken Teriyaki",
+        "price": 15.0,
+        "img": "images/tr01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR02",
+        "name": "Saba (Fish) Teriyaki",
+        "price": 15.0,
+        "img": "images/tr02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR03",
+        "name": "Smoked Duck Teriyaki",
+        "price": 15.0,
+        "img": "images/tr03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR04",
+        "name": "Belly Salmon Teriyaki",
+        "price": 17.0,
+        "img": "images/tr04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR05",
+        "name": "Kama Teriyaki",
+        "price": 17.0,
+        "img": "images/tr05.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR06",
+        "name": "Salmon Teriyaki",
+        "price": 17.0,
+        "img": "images/tr06.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "TR07",
+        "name": "Unagi Teriyaki",
+        "price": 25.0,
+        "img": "images/tr07.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "bento",
+    "name": "Bento Set",
+    "note": "Includes miso soup + 2 pcs sushi + 1 pc mochi",
+    "items": [
+      {
+        "code": "BT01",
+        "name": "Chicken Bento",
+        "price": 20.0,
+        "img": "images/bt01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "BT02",
+        "name": "Saba Bento",
+        "price": 20.0,
+        "img": "images/bt02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "BT03",
+        "name": "Smoked Duck Bento",
+        "price": 20.0,
+        "img": "images/bt03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "BT04",
+        "name": "Salmon Bento",
+        "price": 25.0,
+        "img": "images/bt04.jpg",
+        "soldOut": false
+      }
+    ]
+  },
+  {
+    "id": "sides",
+    "name": "Salad & Sides",
+    "note": "Salads, appetizers & add-ons",
+    "items": [
+      {
+        "code": "SD01",
+        "name": "Chicken Salad",
+        "price": 10.0,
+        "img": "images/sd01.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD02",
+        "name": "Salmon Salad",
+        "price": 15.0,
+        "img": "images/sd02.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD03",
+        "name": "Smoked Duck Salad",
+        "price": 15.0,
+        "img": "images/sd03.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD04",
+        "name": "Edamame",
+        "price": 5.0,
+        "img": "images/sd04.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD05",
+        "name": "Kimchi (100gm)",
+        "price": 5.0,
+        "img": "images/sd05.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD06",
+        "name": "Miso Soup",
+        "price": 3.0,
+        "img": "images/sd06.jpg",
+        "soldOut": false
+      },
+      {
+        "code": "SD07",
+        "name": "Rice",
+        "price": 2.0,
+        "img": "images/sd07.jpg",
+        "soldOut": false
+      }
+    ]
+  }
+];
+
+    const STORAGE_ORDERS_KEY = 'umaii_orders_v2';
+    const STORAGE_MENU_KEY = 'umaii_custom_menu_v2';
+    const OWNER_PIN = '1234';
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('umaii_live_sync_v2') : null;
+
+    let menuData = loadMenu();
+    let currentFilter = 'ALL';
+    let currentOwnerView = 'kitchen';
+    let reportMode = 'daily';
+    let pendingPinAction = 'menu';
+    let soundEnabled = true;
+
+    function getLocalDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getOrderDateKey(ord) {
+      if (ord.dateKey) return ord.dateKey;
+      if (ord.timestamp) {
+        const dt = new Date(ord.timestamp);
+        if (!isNaN(dt.getTime())) return getLocalDateKey(dt);
+      }
+      return getLocalDateKey();
+    }
+
+    function getOrderMonthKey(ord) {
+      if (ord.monthKey) return ord.monthKey;
+      return getOrderDateKey(ord).slice(0, 7);
+    }
+
+    function switchOwnerView(view) {
+      currentOwnerView = view;
+      document.getElementById('view-kitchen').classList.toggle('active', view === 'kitchen');
+      document.getElementById('view-sales').classList.toggle('active', view === 'sales');
+      document.getElementById('nav-kitchen').classList.toggle('active', view === 'kitchen');
+      document.getElementById('nav-sales').classList.toggle('active', view === 'sales');
+      if (view === 'sales') {
+        renderSalesReport();
+      } else {
+        renderOrders();
+      }
+    }
+
+    function loadMenu() {
+      try {
+        const saved = localStorage.getItem(STORAGE_MENU_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_MENU));
+    }
+
+    function loadOrders() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '[]');
+      } catch (e) { return []; }
+    }
+
+    function saveOrders(orders) {
+      localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(orders));
+      if (syncChannel) {
+        syncChannel.postMessage({ type: 'ORDERS_UPDATED' });
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.14, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+      if (soundEnabled) playChime();
+    }
+
+    function updateClock() {
+      document.getElementById('live-clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function setFilter(flt) {
+      currentFilter = flt;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById('flt-' + flt);
+      if (activeBtn) activeBtn.classList.add('active');
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const orders = loadOrders();
+      const todayKey = getLocalDateKey();
+      const active = orders.filter(o => o.status !== 'Paid');
+      const paid = orders.filter(o => o.status === 'Paid');
+      const paidToday = paid.filter(o => getOrderDateKey(o) === todayKey);
+
+      const dineInCount = active.filter(o => o.mode === 'Dine In').length;
+      const takeawayCount = active.filter(o => o.mode === 'Take Away').length;
+      const paidTodayTotal = paidToday.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      document.getElementById('stat-active').textContent = active.length;
+      document.getElementById('stat-dinein').textContent = dineInCount;
+      document.getElementById('stat-takeaway').textContent = takeawayCount;
+      document.getElementById('stat-sales').textContent = `RM ${paidTodayTotal.toFixed(2)}`;
+
+      let list = active;
+      if (currentFilter === 'Dine In') list = active.filter(o => o.mode === 'Dine In');
+      else if (currentFilter === 'Take Away') list = active.filter(o => o.mode === 'Take Away');
+      else if (currentFilter === 'PAID') list = paid;
+
+      const grid = document.getElementById('orders-grid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="empty-state">${currentFilter === 'PAID' ? 'No completed orders yet.' : 'No active orders right now. New student orders will pop up here automatically.'}</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(ord => {
+        const isTakeaway = ord.mode === 'Take Away';
+        const isPaid = ord.status === 'Paid';
+        return `
+          <article class="order-card ${isTakeaway ? 'mode-takeaway' : 'mode-dinein'} ${isPaid ? 'is-paid' : ''}">
+            <div class="card-top">
+              <span class="order-id">Order #${ord.id}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="order-time">${getOrderDateKey(ord)} &bull; ${ord.time}</span>
+                <button class="btn-del-mini" onclick="deleteSingleOrder('${ord.id}')" title="Delete Order">Delete</button>
+              </div>
+            </div>
+            <div>
+              <span class="dining-pill ${isTakeaway ? 'pill-takeaway' : 'pill-dinein'}">
+                ${isTakeaway ? 'TAKE AWAY' : 'DINE IN — ' + ord.table.toUpperCase()}
+              </span>
+            </div>
+            <table class="items-table">
+              ${ord.items.map(it => `
+                <tr>
+                  <td class="qty-col">${it.qty}x</td>
+                  <td><strong>${it.code}</strong> ${it.name}</td>
+                  <td class="price-col">RM ${(it.qty * it.price).toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </table>
+            <div class="card-total-row">
+              <span>TOTAL</span>
+              <span class="card-total-val">RM ${Number(ord.total).toFixed(2)}</span>
+            </div>
+            ${isPaid
+              ? `<button class="btn-undo" onclick="setOrderStatus('${ord.id}', 'Active')">Restore to Active Queue (Undo)</button>`
+              : `<button class="btn-paid" onclick="setOrderStatus('${ord.id}', 'Paid')">&#10003; Mark Done &amp; Paid</button>`
+            }
+          </article>
+        `;
+      }).join('');
+    }
+
+    function deleteSingleOrder(orderId) {
+      if (!confirm(`Delete Order #${orderId}? This removes it from both Kitchen and Sales Report.`)) return;
+      const orders = loadOrders().filter(o => o.id !== orderId);
+      saveOrders(orders);
+      renderOrders();
+      if (currentOwnerView === 'sales') renderSalesReport();
+      showToast(`Order #${orderId} deleted`);
+    }
+
+    function setOrderStatus(orderId, newStatus) {
+      const orders = loadOrders();
+      const target = orders.find(o => o.id === orderId);
+      if (target) {
+        target.status = newStatus;
+        saveOrders(orders);
+        renderOrders();
+        if (currentOwnerView === 'sales') renderSalesReport();
+        showToast(newStatus === 'Paid' ? `Order #${orderId} marked Done & Paid` : `Order #${orderId} restored`);
+      }
+    }
+
+    /* === Sales Report (Daily / Monthly + CSV Export) === */
+    function setReportMode(mode) {
+      reportMode = mode;
+      document.getElementById('rmode-daily').classList.toggle('active', mode === 'daily');
+      document.getElementById('rmode-monthly').classList.toggle('active', mode === 'monthly');
+      document.getElementById('report-date-input').style.display = (mode === 'daily') ? 'inline-block' : 'none';
+      document.getElementById('report-month-input').style.display = (mode === 'monthly') ? 'inline-block' : 'none';
+      renderSalesReport();
+    }
+
+    function renderSalesReport() {
+      const allPaid = loadOrders().filter(o => o.status === 'Paid');
+      const kpiStrip = document.getElementById('sales-kpi-strip');
+      const chartPanel = document.getElementById('sales-chart-panel');
+      const chartWrap = document.getElementById('sales-bar-chart');
+      const tableTitle = document.getElementById('sales-table-title');
+      const tableWrap = document.getElementById('sales-table-wrap');
+
+      if (reportMode === 'daily') {
+        const selectedDate = document.getElementById('report-date-input').value || getLocalDateKey();
+        const dayOrders = allPaid.filter(o => getOrderDateKey(o) === selectedDate);
+
+        const totalRev = dayOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const dineOrders = dayOrders.filter(o => o.mode === 'Dine In');
+        const takeOrders = dayOrders.filter(o => o.mode === 'Take Away');
+        const dineRev = dineOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const takeRev = takeOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+        kpiStrip.innerHTML = `
+          <div class="stat-card">
+            <div class="stat-label">Daily Revenue (${selectedDate})</div>
+            <div class="stat-value" style="color:var(--green-paid);">RM ${totalRev.toFixed(2)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Paid Orders</div>
+            <div class="stat-value" style="color:var(--btn-orange);">${dayOrders.length}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Dine In (${dineOrders.length})</div>
+            <div class="stat-value" style="color:var(--dinein-blue);">RM ${dineRev.toFixed(2)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Take Away (${takeOrders.length})</div>
+            <div class="stat-value" style="color:var(--takeaway-orange);">RM ${takeRev.toFixed(2)}</div>
+          </div>
+        `;
+
+        chartPanel.style.display = 'none';
+        tableTitle.textContent = `Paid Orders on ${selectedDate} (${dayOrders.length})`;
+
+        if (dayOrders.length === 0) {
+          tableWrap.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted); font-weight:600;">No paid orders recorded for this date yet. (Orders count after clicking "Mark Done & Paid".)</div>';
+          return;
+        }
+
+        tableWrap.innerHTML = `
+          <table class="sales-table">
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Time</th>
+                <th>Dining Mode</th>
+                <th>Items Ordered</th>
+                <th style="text-align:right;">Total (RM)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dayOrders.map(o => `
+                <tr>
+                  <td><strong>#${o.id}</strong></td>
+                  <td>${o.time}</td>
+                  <td><span class="dining-pill ${o.mode === 'Take Away' ? 'pill-takeaway' : 'pill-dinein'}" style="font-size:11.5px; padding:3px 8px;">${o.mode === 'Take Away' ? 'Take Away' : o.table}</span></td>
+                  <td>${o.items.map(it => `${it.qty}x ${it.code} ${it.name}`).join(', ')}</td>
+                  <td style="text-align:right; font-weight:800; color:var(--btn-orange);">RM ${Number(o.total).toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        // Monthly View
+        const selectedMonth = document.getElementById('report-month-input').value || getLocalDateKey().slice(0, 7);
+        const monthOrders = allPaid.filter(o => getOrderMonthKey(o) === selectedMonth);
+
+        const totalRev = monthOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const byDay = {};
+        monthOrders.forEach(o => {
+          const dk = getOrderDateKey(o);
+          if (!byDay[dk]) byDay[dk] = { date: dk, count: 0, dineRev: 0, takeRev: 0, total: 0 };
+          byDay[dk].count += 1;
+          const amt = Number(o.total || 0);
+          byDay[dk].total += amt;
+          if (o.mode === 'Take Away') byDay[dk].takeRev += amt;
+          else byDay[dk].dineRev += amt;
+        });
+
+        const dayRows = Object.values(byDay).sort((a, b) => b.date.localeCompare(a.date));
+        const activeDays = dayRows.length;
+        const avgDaily = activeDays > 0 ? (totalRev / activeDays) : 0;
+
+        kpiStrip.innerHTML = `
+          <div class="stat-card">
+            <div class="stat-label">Monthly Revenue (${selectedMonth})</div>
+            <div class="stat-value" style="color:var(--green-paid);">RM ${totalRev.toFixed(2)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Paid Orders</div>
+            <div class="stat-value" style="color:var(--btn-orange);">${monthOrders.length}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Active Days</div>
+            <div class="stat-value">${activeDays}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Daily Average</div>
+            <div class="stat-value" style="color:var(--dinein-blue);">RM ${avgDaily.toFixed(2)}</div>
+          </div>
+        `;
+
+        tableTitle.textContent = `Daily Breakdown for ${selectedMonth}`;
+
+        if (dayRows.length === 0) {
+          chartPanel.style.display = 'none';
+          tableWrap.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted); font-weight:600;">No paid orders recorded for this month yet.</div>';
+          return;
+        }
+
+        const maxDayTotal = Math.max(...dayRows.map(r => r.total), 1);
+        chartPanel.style.display = 'block';
+        chartWrap.innerHTML = dayRows.map(r => {
+          const pct = Math.max(4, Math.round((r.total / maxDayTotal) * 100));
+          return `
+            <div class="bar-row">
+              <span class="bar-date">${r.date}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+              <span class="bar-val">RM ${r.total.toFixed(2)}</span>
+            </div>
+          `;
+        }).join('');
+
+        tableWrap.innerHTML = `
+          <table class="sales-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Paid Orders</th>
+                <th style="text-align:right;">Dine In (RM)</th>
+                <th style="text-align:right;">Take Away (RM)</th>
+                <th style="text-align:right;">Daily Total (RM)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dayRows.map(r => `
+                <tr>
+                  <td><strong>${r.date}</strong></td>
+                  <td>${r.count}</td>
+                  <td style="text-align:right;">RM ${r.dineRev.toFixed(2)}</td>
+                  <td style="text-align:right;">RM ${r.takeRev.toFixed(2)}</td>
+                  <td style="text-align:right; font-weight:800; color:var(--green-paid);">RM ${r.total.toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function csvEscape(val) {
+      const str = String(val == null ? '' : val);
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+
+    function downloadCSV(filename, rows) {
+      const csvBody = rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
+      const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSalesCSV() {
+      const allPaid = loadOrders().filter(o => o.status === 'Paid');
+
+      if (reportMode === 'daily') {
+        const selectedDate = document.getElementById('report-date-input').value || getLocalDateKey();
+        const dayOrders = allPaid.filter(o => getOrderDateKey(o) === selectedDate);
+        if (dayOrders.length === 0) {
+          showToast('No paid orders to export for ' + selectedDate);
+          return;
+        }
+        const rows = [['Date', 'Time', 'Order ID', 'Dining Mode', 'Table', 'Items', 'Total (RM)', 'Status']];
+        let grandTotal = 0;
+        dayOrders.forEach(o => {
+          grandTotal += Number(o.total || 0);
+          rows.push([
+            getOrderDateKey(o),
+            o.time,
+            '#' + o.id,
+            o.mode,
+            o.table,
+            o.items.map(it => `${it.qty}x ${it.code} ${it.name}`).join('; '),
+            Number(o.total).toFixed(2),
+            o.status
+          ]);
+        });
+        rows.push(['', '', '', '', '', 'DAILY TOTAL', grandTotal.toFixed(2), '']);
+        downloadCSV(`umaii-daily-sales-${selectedDate}.csv`, rows);
+        showToast(`Exported umaii-daily-sales-${selectedDate}.csv`);
+      } else {
+        const selectedMonth = document.getElementById('report-month-input').value || getLocalDateKey().slice(0, 7);
+        const monthOrders = allPaid.filter(o => getOrderMonthKey(o) === selectedMonth);
+        if (monthOrders.length === 0) {
+          showToast('No paid orders to export for ' + selectedMonth);
+          return;
+        }
+        const byDay = {};
+        monthOrders.forEach(o => {
+          const dk = getOrderDateKey(o);
+          if (!byDay[dk]) byDay[dk] = { date: dk, count: 0, dineRev: 0, takeRev: 0, total: 0 };
+          byDay[dk].count += 1;
+          const amt = Number(o.total || 0);
+          byDay[dk].total += amt;
+          if (o.mode === 'Take Away') byDay[dk].takeRev += amt;
+          else byDay[dk].dineRev += amt;
+        });
+        const dayRows = Object.values(byDay).sort((a, b) => a.date.localeCompare(b.date));
+        const rows = [['Date', 'Paid Orders', 'Dine In (RM)', 'Take Away (RM)', 'Daily Total (RM)']];
+        let mCount = 0, mDine = 0, mTake = 0, mTotal = 0;
+        dayRows.forEach(r => {
+          mCount += r.count; mDine += r.dineRev; mTake += r.takeRev; mTotal += r.total;
+          rows.push([r.date, r.count, r.dineRev.toFixed(2), r.takeRev.toFixed(2), r.total.toFixed(2)]);
+        });
+        rows.push(['MONTHLY TOTAL', mCount, mDine.toFixed(2), mTake.toFixed(2), mTotal.toFixed(2)]);
+        downloadCSV(`umaii-monthly-sales-${selectedMonth}.csv`, rows);
+        showToast(`Exported umaii-monthly-sales-${selectedMonth}.csv`);
+      }
+    }
+
+    /* === PIN & Menu Editor (Scheme 2) === */
+    function openPinModal(action = 'menu') {
+      pendingPinAction = action;
+      document.getElementById('pin-desc').innerHTML = (action === 'clear')
+        ? 'Enter Kitchen PIN to <strong>clear ALL order &amp; sales records</strong> (Default: <strong>1234</strong>)'
+        : 'Enter Kitchen PIN to edit menu &amp; prices (Default: <strong>1234</strong>)';
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').textContent = '';
+      document.getElementById('pin-overlay').style.display = 'flex';
+      setTimeout(() => document.getElementById('pin-input').focus(), 80);
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-overlay').style.display = 'none';
+    }
+
+    function verifyPin() {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === OWNER_PIN) {
+        closePinModal();
+        if (pendingPinAction === 'clear') {
+          if (confirm('Clear ALL active and completed orders? This cannot be undone.')) {
+            saveOrders([]);
+            renderOrders();
+            renderSalesReport();
+            showToast('All order records cleared!');
+          }
+        } else {
+          openAdminModal();
+        }
+      } else {
+        document.getElementById('pin-error').textContent = 'Incorrect PIN. Default PIN is 1234.';
+      }
+    }
+
+    function openAdminModal() {
+      menuData = loadMenu();
+      populateCategoryDropdowns();
+      renderAdminList();
+      document.getElementById('admin-overlay').style.display = 'flex';
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-overlay').style.display = 'none';
+      document.getElementById('add-dish-box').style.display = 'none';
+    }
+
+    function populateCategoryDropdowns() {
+      const filterSel = document.getElementById('admin-cat-select');
+      filterSel.innerHTML = `<option value="ALL">All Categories (${menuData.length})</option>` +
+        menuData.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+      const newSel = document.getElementById('new-dish-cat');
+      newSel.innerHTML = menuData.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+
+    function toggleAddDishBox() {
+      const box = document.getElementById('add-dish-box');
+      box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function addNewDish() {
+      const catId = document.getElementById('new-dish-cat').value;
+      const code = document.getElementById('new-dish-code').value.trim().toUpperCase();
+      const name = document.getElementById('new-dish-name').value.trim();
+      const price = parseFloat(document.getElementById('new-dish-price').value);
+
+      if (!code || !name || isNaN(price) || price < 0) {
+        showToast('Please enter valid code, name, and price');
+        return;
+      }
+
+      const cat = menuData.find(c => c.id === catId);
+      if (cat) {
+        cat.items.push({
+          code: code,
+          name: name,
+          price: Number(price.toFixed(2)),
+          img: `images/${code.toLowerCase()}.jpg`,
+          soldOut: false
+        });
+        document.getElementById('new-dish-code').value = '';
+        document.getElementById('new-dish-name').value = '';
+        document.getElementById('new-dish-price').value = '';
+        document.getElementById('add-dish-box').style.display = 'none';
+        renderAdminList();
+        showToast(`Added ${code} ${name} — click Save to apply`);
+      }
+    }
+
+    function renderAdminList() {
+      const selectedCat = document.getElementById('admin-cat-select').value;
+      const cats = (selectedCat === 'ALL') ? menuData : menuData.filter(c => c.id === selectedCat);
+      const wrap = document.getElementById('admin-scroll-list');
+
+      wrap.innerHTML = cats.map(cat => `
+        <div style="font-size:13.5px; font-weight:800; color:var(--text-brown); margin-top:6px;">${cat.name}</div>
+        ${cat.items.map(it => `
+          <div class="edit-row">
+            <div class="edit-row-top">
+              <strong style="font-size:12.5px; color:var(--btn-orange);">${it.code}</strong>
+              <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="ed-sold-${it.code}" ${it.soldOut ? 'checked' : ''}>
+                <span style="color:${it.soldOut ? 'var(--red-soldout)' : 'var(--text-muted)'};">Sold Out</span>
+              </label>
+            </div>
+            <div class="edit-inputs">
+              <input type="text" class="inp inp-name" id="ed-name-${it.code}" value="${it.name}" placeholder="Dish Name">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <strong style="font-size:12px;">RM</strong>
+                <input type="number" step="0.50" min="0" class="inp inp-price" id="ed-price-${it.code}" value="${Number(it.price).toFixed(2)}">
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      `).join('');
+    }
+
+    function saveMenuChanges() {
+      menuData.forEach(cat => {
+        cat.items.forEach(it => {
+          const n = document.getElementById('ed-name-' + it.code);
+          const p = document.getElementById('ed-price-' + it.code);
+          const s = document.getElementById('ed-sold-' + it.code);
+          const img = document.getElementById('ed-img-' + it.code);
+          if (n && n.value.trim()) it.name = n.value.trim();
+          if (p && !isNaN(parseFloat(p.value))) it.price = Number(parseFloat(p.value).toFixed(2));
+          if (s) it.soldOut = s.checked;
+          if (img) it.img = img.value.trim();
+        });
+      });
+
+      localStorage.setItem(STORAGE_MENU_KEY, JSON.stringify(menuData));
+      if (syncChannel) {
+        syncChannel.postMessage({ type: 'MENU_UPDATED' });
+      }
+      closeAdminModal();
+      showToast('Menu & prices updated on Student page!');
+    }
+
+    function resetDefaults() {
+      if (confirm('Restore all menu items and prices to original defaults?')) {
+        localStorage.removeItem(STORAGE_MENU_KEY);
+        menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+        if (syncChannel) {
+          syncChannel.postMessage({ type: 'MENU_UPDATED' });
+        }
+        populateCategoryDropdowns();
+        renderAdminList();
+        showToast('Restored default menu');
+      }
+    }
+
+    // Real-time incoming order sync from index.html
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_ORDERS_KEY) {
+        renderOrders();
+        if (currentOwnerView === 'sales') renderSalesReport();
+        playChime();
+        showToast('New order received!');
+      }
+    });
+
+    if (syncChannel) {
+      syncChannel.onmessage = (e) => {
+        if (e.data && e.data.type === 'NEW_ORDER') {
+          renderOrders();
+          if (currentOwnerView === 'sales') renderSalesReport();
+          playChime();
+          showToast('New order #' + e.data.orderId + ' received!');
+        } else if (e.data && e.data.type === 'ORDERS_UPDATED') {
+          renderOrders();
+          if (currentOwnerView === 'sales') renderSalesReport();
+        }
+      };
+    }
+
+    window.onload = function() {
+      const today = getLocalDateKey();
+      document.getElementById('report-date-input').value = today;
+      document.getElementById('report-month-input').value = today.slice(0, 7);
+      updateClock();
+      setInterval(updateClock, 10000);
+      renderOrders();
+    };
+  </script>
+</body>
+</html>
