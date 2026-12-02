@@ -593,7 +593,28 @@
 
     .status-active { background: #fff3e0; color: #e65100; }
     .status-paid { background: #e8f5e9; color: #2e7d32; }
+
+    .toast {
+      display: none;
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text-brown);
+      color: #FFFDC2;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      z-index: 300;
+      max-width: 90%;
+      text-align: center;
+    }
   </style>
+  <!-- Firebase App & Cloud Firestore SDK (Compat v10 - no npm/build needed) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -687,6 +708,8 @@
       <button class="primary-cta" onclick="closeReceipt()">Done</button>
     </div>
   </div>
+
+  <div class="toast" id="student-toast"></div>
 
   <script>
     const DEFAULT_MENU = [
@@ -1280,9 +1303,19 @@
   }
 ];
 
-    const STORAGE_ORDERS_KEY = 'umaii_orders_v2';
-    const STORAGE_MENU_KEY = 'umaii_custom_menu_v2';
-    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('umaii_live_sync_v2') : null;
+    const firebaseConfig = {
+      apiKey: "AIzaSyCoeg6ybrFSq6B-QqDoBi2DlSAbzdCUxKU",
+      authDomain: "umaii-sushi.firebaseapp.com",
+      projectId: "umaii-sushi",
+      storageBucket: "umaii-sushi.firebasestorage.app",
+      messagingSenderId: "284390625430",
+      appId: "1:284390625430:web:9cdc9c8d09281129ec72b7"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const ORDERS_COL = 'orders';
+    const MENU_DOC_REF = db.collection('settings').doc('menu');
 
     // Fresh visit ID generated automatically every time the customer scans the QR / opens the page
     const currentVisitId = 'visit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
@@ -1294,18 +1327,20 @@
       return `${y}-${m}-${day}`;
     }
 
-    let menuData = loadMenu();
+    function showToast(msg) {
+      const t = document.getElementById('student-toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._sToastTimer);
+      window._sToastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+
+    let menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+    let visitOrders = [];
     let diningMode = 'Dine In';
     let selectedTable = 1;
     let cart = {};
-
-    function loadMenu() {
-      try {
-        const saved = localStorage.getItem(STORAGE_MENU_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_MENU));
-    }
+    let isSubmitting = false;
 
     function fallbackSvg(code) {
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -1569,45 +1604,52 @@
       document.getElementById('submit-order-btn').disabled = false;
     }
 
-    function submitOrder() {
+    async function submitOrder() {
       const items = Object.values(cart);
-      if (items.length === 0) return;
+      if (items.length === 0 || isSubmitting) return;
+
+      isSubmitting = true;
+      const submitBtn = document.getElementById('submit-order-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending to Kitchen...';
 
       const now = new Date();
       const total = items.reduce((sum, it) => sum + it.qty * it.price, 0);
       const dateKey = getLocalDateKey(now);
+      const docId = 'ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const order = {
+        docId: docId,
         id: String(Date.now()).slice(-4),
         visitId: currentVisitId,
         dateKey: dateKey,
         monthKey: dateKey.slice(0, 7),
+        createdAtMs: Date.now(),
         timestamp: now.toISOString(),
         time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         mode: diningMode,
         table: diningMode === 'Dine In' ? `Table ${selectedTable}` : 'Take Away',
-        items: items.map(i => ({ ...i })),
+        items: items.map(i => ({ code: i.code, name: i.name, price: Number(i.price), qty: Number(i.qty) })),
         total: Number(total.toFixed(2)),
         status: 'Active'
       };
 
-      let orders = [];
       try {
-        orders = JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '[]');
-      } catch (e) { orders = []; }
+        await db.collection(ORDERS_COL).doc(docId).set(order);
 
-      orders.unshift(order);
-      localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(orders));
-
-      if (syncChannel) {
-        syncChannel.postMessage({ type: 'NEW_ORDER', orderId: order.id });
+        // Reset cart after confirmed cloud write
+        cart = {};
+        renderMenu();
+        updateCartBar();
+        closeCart();
+        showReceipt(order);
+      } catch (err) {
+        console.error('Firestore order submit failed:', err);
+        showToast('Network error: failed to send order. Please try again.');
+      } finally {
+        isSubmitting = false;
+        submitBtn.textContent = 'Submit Order';
+        submitBtn.disabled = Object.keys(cart).length === 0;
       }
-
-      // Reset cart
-      cart = {};
-      renderMenu();
-      updateCartBar();
-      closeCart();
-      showReceipt(order);
     }
 
     function showReceipt(order) {
@@ -1641,13 +1683,7 @@
 
     function renderHistory() {
       const list = document.getElementById('history-list');
-      let allOrders = [];
-      try {
-        allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '[]');
-      } catch (e) { allOrders = []; }
-
-      // Only show orders placed during this QR scan / current visit
-      const orders = allOrders.filter(o => o.visitId && o.visitId === currentVisitId);
+      const orders = visitOrders;
 
       if (orders.length === 0) {
         list.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted); font-weight:600;">No orders placed yet.</div>';
@@ -1677,30 +1713,41 @@
       `).join('');
     }
 
-    // Live sync listener (receives menu updates & order status updates from kitchen.html)
-    function handleExternalSync() {
-      menuData = loadMenu();
-      syncCartWithUpdatedMenu();
-      renderCategories();
-      renderMenu();
-      updateCartBar();
-      if (document.getElementById('history-overlay').style.display === 'flex') {
-        renderHistory();
-      }
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_MENU_KEY || e.key === STORAGE_ORDERS_KEY) {
-        handleExternalSync();
-      }
-    });
-
-    if (syncChannel) {
-      syncChannel.onmessage = (e) => {
-        if (e.data && (e.data.type === 'MENU_UPDATED' || e.data.type === 'ORDERS_UPDATED')) {
-          handleExternalSync();
+    // Real-time Firestore listeners (Menu updates + current QR visit order status)
+    function startRealtimeSync() {
+      MENU_DOC_REF.onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().categories)) {
+          menuData = doc.data().categories;
+        } else {
+          menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
         }
-      };
+        syncCartWithUpdatedMenu();
+        renderCategories();
+        renderMenu();
+        updateCartBar();
+        if (document.getElementById('cart-overlay').style.display === 'flex') {
+          renderCartDrawer();
+        }
+      }, (err) => {
+        console.error('Menu sync error:', err);
+      });
+
+      // Query only this visit's orders (single-field filter requires no composite index)
+      db.collection(ORDERS_COL)
+        .where('visitId', '==', currentVisitId)
+        .onSnapshot((snapshot) => {
+          const list = [];
+          snapshot.forEach((doc) => {
+            list.push({ docId: doc.id, ...doc.data() });
+          });
+          list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          visitOrders = list;
+          if (document.getElementById('history-overlay').style.display === 'flex') {
+            renderHistory();
+          }
+        }, (err) => {
+          console.error('Order history sync error:', err);
+        });
     }
 
     window.onload = function() {
@@ -1708,6 +1755,7 @@
       renderMenu();
       initFromUrl();
       updateCartBar();
+      startRealtimeSync();
     };
   </script>
 </body>

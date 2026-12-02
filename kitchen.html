@@ -729,7 +729,30 @@
       color: var(--text-brown);
       flex-shrink: 0;
     }
+
+    .cloud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--espresso-dark);
+      color: #FFFDC2;
+    }
+    .cloud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffb300;
+    }
+    .cloud-pill.online .cloud-dot { background: #66bb6a; box-shadow: 0 0 6px #66bb6a; }
+    .cloud-pill.offline .cloud-dot { background: #ef5350; }
   </style>
+  <!-- Firebase App & Cloud Firestore SDK (Compat v10 - no npm/build needed) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -744,6 +767,7 @@
       <button class="nav-tab-btn" id="nav-sales" onclick="switchOwnerView('sales')">Sales Report</button>
     </div>
     <div class="topbar-actions">
+      <span class="cloud-pill" id="cloud-status"><span class="cloud-dot"></span><span id="cloud-text">Connecting...</span></span>
       <span class="clock-pill" id="live-clock">--:--</span>
       <button class="top-btn btn-sound" id="sound-btn" onclick="toggleSound()">Sound: ON</button>
       <button class="top-btn btn-menu-admin" onclick="openPinModal('menu')">Edit Menu &amp; Prices</button>
@@ -1457,17 +1481,39 @@
   }
 ];
 
-    const STORAGE_ORDERS_KEY = 'umaii_orders_v2';
-    const STORAGE_MENU_KEY = 'umaii_custom_menu_v2';
-    const OWNER_PIN = '1234';
-    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('umaii_live_sync_v2') : null;
+    const firebaseConfig = {
+      apiKey: "AIzaSyCoeg6ybrFSq6B-QqDoBi2DlSAbzdCUxKU",
+      authDomain: "umaii-sushi.firebaseapp.com",
+      projectId: "umaii-sushi",
+      storageBucket: "umaii-sushi.firebasestorage.app",
+      messagingSenderId: "284390625430",
+      appId: "1:284390625430:web:9cdc9c8d09281129ec72b7"
+    };
 
-    let menuData = loadMenu();
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const ORDERS_COL = 'orders';
+    const MENU_DOC_REF = db.collection('settings').doc('menu');
+    const OWNER_PIN = '1234';
+
+    let menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+    let liveOrders = [];
+    let initialOrdersLoaded = false;
     let currentFilter = 'ALL';
     let currentOwnerView = 'kitchen';
     let reportMode = 'daily';
     let pendingPinAction = 'menu';
     let soundEnabled = true;
+
+    function setCloudStatus(state, label) {
+      const el = document.getElementById('cloud-status');
+      const txt = document.getElementById('cloud-text');
+      if (!el || !txt) return;
+      el.classList.remove('online', 'offline');
+      if (state === 'online') el.classList.add('online');
+      else if (state === 'offline') el.classList.add('offline');
+      txt.textContent = label;
+    }
 
     function getLocalDateKey(d = new Date()) {
       const y = d.getFullYear();
@@ -1504,24 +1550,11 @@
     }
 
     function loadMenu() {
-      try {
-        const saved = localStorage.getItem(STORAGE_MENU_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_MENU));
+      return JSON.parse(JSON.stringify(menuData));
     }
 
     function loadOrders() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_ORDERS_KEY) || '[]');
-      } catch (e) { return []; }
-    }
-
-    function saveOrders(orders) {
-      localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(orders));
-      if (syncChannel) {
-        syncChannel.postMessage({ type: 'ORDERS_UPDATED' });
-      }
+      return liveOrders;
     }
 
     function showToast(msg) {
@@ -1606,7 +1639,7 @@
               <span class="order-id">Order #${ord.id}</span>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="order-time">${getOrderDateKey(ord)} &bull; ${ord.time}</span>
-                <button class="btn-del-mini" onclick="deleteSingleOrder('${ord.id}')" title="Delete Order">Delete</button>
+                <button class="btn-del-mini" onclick="deleteSingleOrder('${ord.docId}', '${ord.id}')" title="Delete Order">Delete</button>
               </div>
             </div>
             <div>
@@ -1628,32 +1661,52 @@
               <span class="card-total-val">RM ${Number(ord.total).toFixed(2)}</span>
             </div>
             ${isPaid
-              ? `<button class="btn-undo" onclick="setOrderStatus('${ord.id}', 'Active')">Restore to Active Queue (Undo)</button>`
-              : `<button class="btn-paid" onclick="setOrderStatus('${ord.id}', 'Paid')">&#10003; Mark Done &amp; Paid</button>`
+              ? `<button class="btn-undo" onclick="setOrderStatus('${ord.docId}', '${ord.id}', 'Active')">Restore to Active Queue (Undo)</button>`
+              : `<button class="btn-paid" onclick="setOrderStatus('${ord.docId}', '${ord.id}', 'Paid')">&#10003; Mark Done &amp; Paid</button>`
             }
           </article>
         `;
       }).join('');
     }
 
-    function deleteSingleOrder(orderId) {
-      if (!confirm(`Delete Order #${orderId}? This removes it from both Kitchen and Sales Report.`)) return;
-      const orders = loadOrders().filter(o => o.id !== orderId);
-      saveOrders(orders);
-      renderOrders();
-      if (currentOwnerView === 'sales') renderSalesReport();
-      showToast(`Order #${orderId} deleted`);
+    async function deleteSingleOrder(docId, displayId) {
+      if (!confirm(`Delete Order #${displayId}? This removes it from both Kitchen and Sales Report.`)) return;
+      try {
+        await db.collection(ORDERS_COL).doc(docId).delete();
+        showToast(`Order #${displayId} deleted`);
+      } catch (err) {
+        console.error('Delete order failed:', err);
+        showToast('Error deleting order. Please check connection.');
+      }
     }
 
-    function setOrderStatus(orderId, newStatus) {
-      const orders = loadOrders();
-      const target = orders.find(o => o.id === orderId);
-      if (target) {
-        target.status = newStatus;
-        saveOrders(orders);
-        renderOrders();
-        if (currentOwnerView === 'sales') renderSalesReport();
-        showToast(newStatus === 'Paid' ? `Order #${orderId} marked Done & Paid` : `Order #${orderId} restored`);
+    async function setOrderStatus(docId, displayId, newStatus) {
+      try {
+        await db.collection(ORDERS_COL).doc(docId).update({ status: newStatus });
+        showToast(newStatus === 'Paid' ? `Order #${displayId} marked Done & Paid` : `Order #${displayId} restored`);
+      } catch (err) {
+        console.error('Update status failed:', err);
+        showToast('Error updating order status.');
+      }
+    }
+
+    async function clearAllOrdersCloud() {
+      try {
+        const snapshot = await db.collection(ORDERS_COL).get();
+        if (snapshot.empty) {
+          showToast('No orders to clear.');
+          return;
+        }
+        const docs = snapshot.docs;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = db.batch();
+          docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+        showToast('All cloud order records cleared!');
+      } catch (err) {
+        console.error('Clear all orders failed:', err);
+        showToast('Error clearing orders. Please try again.');
       }
     }
 
@@ -1921,11 +1974,8 @@
       if (val === OWNER_PIN) {
         closePinModal();
         if (pendingPinAction === 'clear') {
-          if (confirm('Clear ALL active and completed orders? This cannot be undone.')) {
-            saveOrders([]);
-            renderOrders();
-            renderSalesReport();
-            showToast('All order records cleared!');
+          if (confirm('Clear ALL active and completed orders from cloud database? This cannot be undone.')) {
+            clearAllOrdersCloud();
           }
         } else {
           openAdminModal();
@@ -2018,63 +2068,93 @@
       `).join('');
     }
 
-    function saveMenuChanges() {
+    async function saveMenuChanges() {
       menuData.forEach(cat => {
         cat.items.forEach(it => {
           const n = document.getElementById('ed-name-' + it.code);
           const p = document.getElementById('ed-price-' + it.code);
           const s = document.getElementById('ed-sold-' + it.code);
-          const img = document.getElementById('ed-img-' + it.code);
           if (n && n.value.trim()) it.name = n.value.trim();
           if (p && !isNaN(parseFloat(p.value))) it.price = Number(parseFloat(p.value).toFixed(2));
           if (s) it.soldOut = s.checked;
-          if (img) it.img = img.value.trim();
         });
       });
 
-      localStorage.setItem(STORAGE_MENU_KEY, JSON.stringify(menuData));
-      if (syncChannel) {
-        syncChannel.postMessage({ type: 'MENU_UPDATED' });
+      try {
+        await MENU_DOC_REF.set({
+          categories: menuData,
+          updatedAt: Date.now()
+        });
+        closeAdminModal();
+        showToast('Menu & prices updated live for all customers!');
+      } catch (err) {
+        console.error('Save menu failed:', err);
+        showToast('Error saving menu to cloud.');
       }
-      closeAdminModal();
-      showToast('Menu & prices updated on Student page!');
     }
 
-    function resetDefaults() {
-      if (confirm('Restore all menu items and prices to original defaults?')) {
-        localStorage.removeItem(STORAGE_MENU_KEY);
-        menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
-        if (syncChannel) {
-          syncChannel.postMessage({ type: 'MENU_UPDATED' });
-        }
+    async function resetDefaults() {
+      if (!confirm('Restore all menu items and prices to original defaults?')) return;
+      menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+      try {
+        await MENU_DOC_REF.set({
+          categories: menuData,
+          updatedAt: Date.now()
+        });
         populateCategoryDropdowns();
         renderAdminList();
-        showToast('Restored default menu');
+        showToast('Restored default menu across all devices!');
+      } catch (err) {
+        console.error('Reset defaults failed:', err);
+        showToast('Error resetting menu.');
       }
     }
 
-    // Real-time incoming order sync from index.html
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_ORDERS_KEY) {
-        renderOrders();
-        if (currentOwnerView === 'sales') renderSalesReport();
-        playChime();
-        showToast('New order received!');
-      }
-    });
-
-    if (syncChannel) {
-      syncChannel.onmessage = (e) => {
-        if (e.data && e.data.type === 'NEW_ORDER') {
-          renderOrders();
-          if (currentOwnerView === 'sales') renderSalesReport();
-          playChime();
-          showToast('New order #' + e.data.orderId + ' received!');
-        } else if (e.data && e.data.type === 'ORDERS_UPDATED') {
-          renderOrders();
-          if (currentOwnerView === 'sales') renderSalesReport();
+    // Real-time Firestore listeners (Live incoming orders + Menu state)
+    function startOwnerRealtimeSync() {
+      MENU_DOC_REF.onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().categories)) {
+          menuData = doc.data().categories;
+        } else {
+          menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
         }
-      };
+      }, (err) => {
+        console.error('Owner menu sync error:', err);
+      });
+
+      db.collection(ORDERS_COL)
+        .orderBy('createdAtMs', 'desc')
+        .onSnapshot((snapshot) => {
+          setCloudStatus('online', 'Cloud Live');
+
+          if (initialOrdersLoaded) {
+            snapshot.docChanges().forEach((change) => {
+              if (change.type === 'added') {
+                const newOrd = change.doc.data();
+                if (newOrd && newOrd.status !== 'Paid') {
+                  playChime();
+                  showToast(`New order #${newOrd.id} (${newOrd.table}) received!`);
+                }
+              }
+            });
+          }
+
+          const list = [];
+          snapshot.forEach((doc) => {
+            list.push({ docId: doc.id, ...doc.data() });
+          });
+          liveOrders = list;
+          initialOrdersLoaded = true;
+
+          renderOrders();
+          if (currentOwnerView === 'sales') {
+            renderSalesReport();
+          }
+        }, (err) => {
+          console.error('Orders realtime listener error:', err);
+          setCloudStatus('offline', 'Sync Error');
+          showToast('Firestore sync error — check Rules or internet connection.');
+        });
     }
 
     window.onload = function() {
@@ -2084,6 +2164,7 @@
       updateClock();
       setInterval(updateClock, 10000);
       renderOrders();
+      startOwnerRealtimeSync();
     };
   </script>
 </body>
